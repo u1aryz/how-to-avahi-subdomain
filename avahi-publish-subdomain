@@ -62,25 +62,20 @@ get_interface_addresses() {
 	local interface="$1"
 
 	local ipv4_addresses=$(ip -4 -o addr show dev "$interface" scope global | awk '{print $4}' | cut -d/ -f1)
-
-	# Check if we have IPv4 addresses
-	if [[ -z "$ipv4_addresses" ]]; then
-		log_error "No IPv4 addresses found on interface '$interface'."
-		exit 1
-	fi
-
 	local ipv6_addresses=$(ip -6 -o addr show dev "$interface" scope global | awk '{print $4}' | cut -d/ -f1)
 
-	# Check if we have IPv6 addresses
-	if [[ -z "$ipv6_addresses" ]]; then
-		log_error "No IPv6 addresses found on interface '$interface'."
+	if [ -z "$ipv4_addresses" ] && [ -z "$ipv6_addresses" ]; then
+		log_error "No addresses found on interface '$interface'."
 		exit 1
 	fi
 
-	# Combine IPv4 and IPv6 addresses
-	local all_addresses="$ipv4_addresses"$'\n'"$ipv6_addresses"
-
-	echo "$all_addresses"
+	if [ -n "$ipv4_addresses" ] && [ -n "$ipv6_addresses" ]; then
+		echo "$ipv4_addresses"$'\n'"$ipv6_addresses"
+	elif [ -n "$ipv4_addresses" ]; then
+		echo "$ipv4_addresses"
+	elif [ -n "$ipv6_addresses" ]; then
+		echo "$ipv6_addresses"
+	fi
 }
 
 publish_addresses() {
